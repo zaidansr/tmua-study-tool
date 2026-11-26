@@ -1,5 +1,11 @@
 # Verification
 
+## Foreground question timing — 25 November 2026
+
+- 102 JavaScript test groups passed, including practice focus loss, background navigation, native window activity in random mode, background startup and test transitions. The 59 frontend/test-mode groups passed again after extending the startup fixture. Existing test-mode assertions verify continuous timing across time away and automatic expiry at the deadline.
+- The Windows build succeeded. The native host forwards activation/deactivation to the practice timer; the timed-test model retains its existing wall-clock deadlines. Startup no longer requests browser focus while the window is inactive.
+- The installed executable matched the prepared build's SHA-256 hash. The updated app reopened with saved progress and PDF rendering. Live pause/resume verification remained incomplete because the desktop automation connection expired after minimizing the app.
+
 ## Version 1.4.2 — Skeleton startup loading
 
 - 99 JavaScript test groups passed. Startup checks verify the ready signal is sent after the questions, first-run download screen, or either startup error screen becomes visible. Theme checks also cover forwarding the resolved saved appearance to Windows startup. A regression check keeps mobile filters attached to the actual sidebar rather than its loading placeholder.

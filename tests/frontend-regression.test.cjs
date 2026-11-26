@@ -50,6 +50,7 @@ class Element {
   after() {}
 }
 class Document {
+  hasFocus() { return this.focused !== false; }
   constructor() { this.ids = new Map(); this.handlers = {}; this.hidden = false; this.body = new Element(this,'body'); this.activeElement = this.body; this.nodes = this.parse(html,null); }
   parse(markup,parent) {
     const nodes = [];
@@ -72,13 +73,15 @@ class Document {
 function fixture() {
   return {meta:{},papers:[{id:'2023-p1',year:'2023',paper:1,questionPdf:'papers/question.pdf',solutionPdf:'papers/solution.pdf'}],questions:Array.from({length:8},(_,i) => ({id:`q${i + 1}`,year:'2023',paper:1,number:i + 1,paperId:'2023-p1',topic:i < 4 ? 'Algebra' : 'Logic',text:`Question ${i + 1}`,options:['A','B','C','D'],answer:'A',images:[],solutionImages:[]}))};
 }
-function createApp({progress,storage = {},hash = '',historyThrows = false,storageThrows = false,storageReadThrows = false,data = fixture(),allowError = false,random = Math.random,contentReady = true,browser,startAt = 100000,testMode = false} = {}) {
+function createApp({progress,storage = {},hash = '',historyThrows = false,storageThrows = false,storageReadThrows = false,data = fixture(),allowError = false,random = Math.random,contentReady = true,browser,startAt = 100000,testMode = false,focused = true,nativeActive} = {}) {
   const document = new Document(), handlers = {}, entries = storage instanceof Map ? storage : new Map(Object.entries(storage)), intervals = [];
+  document.focused = focused;
   if (progress !== undefined) entries.set(STORAGE,typeof progress === 'string' ? progress : JSON.stringify(progress));
   let now = startAt, fakeTest;
   class ClockDate extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } }
   const messages = [];
   const window = {TMUA_CONTENT_READY:contentReady,TMUA_DATA:data,chrome:{webview:{postMessage:(message) => messages.push(message)}},innerWidth:1200,confirm:() => true,addEventListener:(type,fn) => { (handlers[type] ||= []).push(fn); }};
+  if (typeof nativeActive === 'boolean') window.TMUA_WINDOW_ACTIVE = nativeActive;
   if (browser) window.TMUA_BROWSER = browser;
   if (testMode) window.TMUA_TestMode = {create(settings) {
     let active = false;
@@ -472,6 +475,38 @@ test('attempt timer stops on marking, pauses outside practice and resets on retr
   h.document.hidden = true; h.document.fire('visibilitychange'); h.advance(30000); assert.equal(h.app.elapsedSeconds(),9); h.document.hidden = false; h.document.fire('visibilitychange'); h.advance(3000); assert.equal(h.app.elapsedSeconds(),12);
   h.choose('A'); h.click('mark-answer'); const resumed = createApp({storage:Object.fromEntries(h.entries)}); assert.equal(resumed.app.elapsedSeconds(),12); resumed.advance(10000); assert.equal(resumed.app.elapsedSeconds(),12);
 });
+test('practice timer excludes unfocused time across navigation, visibility changes and marking',() => {
+  const h = createApp();
+  h.advance(1250); h.document.focused = false; h.fireWindow('blur');
+  h.advance(60000); assert.equal(h.app.state.timerRunning,false); assert.equal(h.app.state.elapsedMs,1250);
+  h.document.fire('visibilitychange'); h.app.selectQuestion('q2'); h.advance(10000);
+  assert.equal(h.app.elapsedSeconds(),0,'navigating in the background cannot start another timer');
+  h.document.focused = true; h.fireWindow('focus'); h.advance(2250);
+  h.document.focused = false; h.fireWindow('blur'); h.advance(30000);
+  h.document.focused = true; h.fireWindow('focus'); h.advance(750); h.choose('A'); h.click('mark-answer');
+  assert.equal(history(h,'q2')[0].elapsedSeconds,3);
+  h.fireWindow('blur'); h.fireWindow('focus'); h.advance(5000); assert.equal(h.app.elapsedSeconds(),3,'checked answers stay stopped');
+  h.app.selectQuestion('q1'); assert.equal(h.app.state.elapsedMs,1250);
+});
+
+test('native foreground activity pauses random mode even when the embedded page reports focus',() => {
+  const h = createApp({random:() => 0}); h.click('random-tab'); h.advance(2500);
+  h.window.TMUA_WINDOW_ACTIVE = false; h.fireWindow('tmua-window-activity');
+  h.advance(80000); h.fireWindow('focus'); h.document.fire('visibilitychange'); h.advance(1000);
+  assert.equal(h.app.elapsedSeconds(),2); assert.equal(h.app.state.timerRunning,false);
+  h.window.TMUA_WINDOW_ACTIVE = true; h.fireWindow('tmua-window-activity'); h.advance(1500);
+  h.choose('A'); h.click('mark-answer'); assert.equal(history(h,h.app.state.currentId)[0].elapsedSeconds,4);
+});
+
+test('background startup stays paused and test transitions cannot resume practice behind another window',() => {
+  const browser = createApp({focused:false}); browser.advance(10000); assert.equal(browser.app.elapsedSeconds(),0);
+  const h = createApp({testMode:true,nativeActive:false});
+  h.advance(30000); h.testMode.start(); h.advance(60000); h.testMode.finish();
+  h.app.switchView('practice'); h.advance(10000); assert.equal(h.app.elapsedSeconds(),0);
+  h.window.TMUA_WINDOW_ACTIVE = true; h.fireWindow('tmua-window-activity'); h.advance(3000);
+  assert.equal(h.app.elapsedSeconds(),3);
+});
+
 test('keyboard focus survives answer/card rerenders and moves to a usable control after checking',() => {
   const h = createApp(); h.choose('B'); assert.equal(h.document.activeElement.dataset.option,'B'); h.click('mark-answer'); assert.equal(h.document.activeElement.id,'reveal-solution');
   h.click('reveal-solution'); assert.equal(h.document.activeElement.id,'reveal-solution'); h.click('retry-question'); assert.equal(h.document.activeElement.dataset.option,'A');

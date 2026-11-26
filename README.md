@@ -15,7 +15,7 @@ Browser papers and progress stay in that browser's local storage. They are separ
 
 ## Attempt history and test mode
 
-Each question has an **Attempt history** section with the date, answer, result and time for every checked try. **Try again** starts a new try and preserves the previous ones. Practice time accumulates when you revisit a question and survives reloads; it pauses when the page is hidden. An older saved answer is imported once as an earlier attempt, with unknown timing shown as unrecorded.
+Each question has an **Attempt history** section with the date, answer, result and time for every checked try. **Try again** starts a new try and preserves the previous ones. Practice and random-mode question timers count only while TMUA is the active window (and the page is visible). They resume when you return, accumulate across revisits and survive reloads. Test-mode timers continue in the background. An older saved answer is imported once as an earlier attempt, with unknown timing shown as unrecorded.
 
 Open **Test mode**, choose one paper and a time limit, then start. The default is 75 minutes. While the test is running, navigation stays within that paper and marking, answer keys and worked solutions are unavailable. The countdown continues in the background and after reloads. Submit the test or let the timer expire to see every question marked, including unanswered questions, with a **Worked solution** button beside each result. Completed tests can be reopened from **Previous tests**. Each submitted question also appears in its attempt history.
 

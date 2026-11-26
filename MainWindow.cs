@@ -21,6 +21,7 @@ internal sealed class MainWindow : Form
     private readonly CancellationTokenSource lifetime = new();
     private bool downloadRunning;
     private string? readinessScript;
+    private bool windowActive;
 
     internal MainWindow(DesktopContext context, string startUrl = DesktopContext.StartUrl, bool documentWindow = false)
     {
@@ -50,6 +51,8 @@ internal sealed class MainWindow : Form
         statePanel.BringToFront();
         statePanel.Resize += (_, _) => LayoutState();
         Shown += async (_, _) => await InitializeBrowserAsync();
+        Activated += async (_, _) => { windowActive = true; await SendWindowActivityAsync(); };
+        Deactivate += async (_, _) => { windowActive = false; await SendWindowActivityAsync(); };
         FormClosed += (_, _) => { lifetime.Cancel(); browser.Dispose(); };
         stateTitle.Text = "Loading TMUA";
         stateDetail.Text = "Preparing your questions…";
@@ -142,7 +145,8 @@ internal sealed class MainWindow : Form
         if (IsDisposed || startupFailed) return;
         startupSkeleton.Visible = false;
         statePanel.Visible = false;
-        browser.Focus();
+        if (windowActive) browser.Focus();
+        _ = SendWindowActivityAsync();
     }
 
     private void ApplyStartupTheme(bool dark)
@@ -161,7 +165,21 @@ internal sealed class MainWindow : Form
         var core = browser.CoreWebView2;
         if (readinessScript is not null) core.RemoveScriptToExecuteOnDocumentCreated(readinessScript);
         readinessScript = await core.AddScriptToExecuteOnDocumentCreatedAsync(
-            "window.TMUA_CONTENT_READY=" + (context.ContentReady ? "true" : "false") + ";");
+            "window.TMUA_CONTENT_READY=" + (context.ContentReady ? "true" : "false") +
+            ";window.TMUA_WINDOW_ACTIVE=" + (windowActive ? "true" : "false") + ";");
+    }
+
+    private async Task SendWindowActivityAsync()
+    {
+        if (documentWindow || IsDisposed || browser.CoreWebView2 is null) return;
+        try
+        {
+            await browser.CoreWebView2.ExecuteScriptAsync(
+                "window.TMUA_WINDOW_ACTIVE=" + (windowActive ? "true" : "false") +
+                ";window.dispatchEvent(new Event('tmua-window-activity'));");
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        { AppLog.Write("Could not update window activity", exception); }
     }
 
     private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)

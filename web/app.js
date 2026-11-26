@@ -282,8 +282,12 @@
   }
   function resumeTimer() {
     const q = currentQuestion();
-    if (!state.timerRunning && q && !record(q).marked && ['practice','random'].includes(state.view) && !document.hidden) { state.startedAt = Date.now(); state.timerRunning = true; }
+    if (!state.timerRunning && q && !record(q).marked && ['practice','random'].includes(state.view) && windowIsActive()) { state.startedAt = Date.now(); state.timerRunning = true; }
   }
+  function windowIsActive() {
+    return !document.hidden && (typeof window.TMUA_WINDOW_ACTIVE === 'boolean' ? window.TMUA_WINDOW_ACTIVE : document.hasFocus());
+  }
+  function syncTimerActivity() { if (windowIsActive()) resumeTimer(); else pauseTimer(); }
   function resetTimer(q) {
     state.timerRunning = false;
     const draft = q && !record(q).marked ? loadDraft(q) : null;
@@ -477,8 +481,10 @@
     });
     window.addEventListener('hashchange',() => { if (testController?.isActive()) return; let id; try { id = decodeURIComponent(location.hash.slice(1)); } catch (_) { return; } if (state.data.questions.some((q) => q.id === id)) { switchView('practice'); if (!filteredQuestions().some((q) => q.id === id)) clearFilters(); selectQuestion(id); } });
     window.addEventListener('storage',(e) => { if (e.storageArea && e.storageArea !== localStorage) return; if (e.key === null || e.key === STORAGE_KEY || e.key === RESET_KEY || e.key?.startsWith(ATTEMPT_PREFIX) || e.key?.startsWith(BOOKMARK_PREFIX) || e.key?.startsWith('tmua-question-bank-history-') || e.key?.startsWith('tmua-test-') || randomController?.isStorageKey(e.key)) refreshProgress(); });
-    window.addEventListener('focus',() => refreshProgress());
-    document.addEventListener('visibilitychange',() => { if (document.hidden) pauseTimer(); else { refreshProgress(); resumeTimer(); } });
+    window.addEventListener('focus',() => { refreshProgress(); syncTimerActivity(); });
+    window.addEventListener('blur',syncTimerActivity);
+    window.addEventListener('tmua-window-activity',syncTimerActivity);
+    document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshProgress(); syncTimerActivity(); });
     window.addEventListener('pagehide',pauseTimer);
     document.addEventListener('keydown',(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (testController?.isActive()) return; switchView('practice'); $('search').focus(); } });
     setInterval(() => { const timer = $('question-timer'); if (timer) timer.textContent = elapsedTime(); if (state.timerRunning && Date.now()-lastCheckpoint >= 5000) persistDraft(); if (state.view === 'random') { renderRandomStatus(); if (!document.hidden && !currentQuestion() && randomController.summary(randomIds()).due) nextRandomQuestion(); } }, 1000);

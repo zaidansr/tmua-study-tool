@@ -25,7 +25,9 @@ if (!(typeof window.TMUA_CONTENT_READY === 'boolean' && location.origin === 'htt
       const objectUrls = new Map();
       adapter.repository = repository;
       try {
-        adapter.status = await repository.inspect((source,bytes) => objectUrls.set(source.path,URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}))));
+        adapter.status = await repository.inspect(bundledAndroid ? undefined : (source,bytes) => {
+          objectUrls.set(source.path,URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})));
+        });
       } catch (error) { adapter.error = error.message; }
       adapter.hasPdf = (url) => repository.hasPdf(url);
       adapter.sourceUrl = (url) => repository.sourceFor(url).url;
@@ -49,6 +51,24 @@ if (!(typeof window.TMUA_CONTENT_READY === 'boolean' && location.origin === 'htt
           adapter.status = result;
           const message = result.errors.length ? `${result.completed} of ${result.total} PDFs stored. ${result.errors[0]}` : `${result.completed} of ${result.total} PDFs stored. Opening the question bank…`;
           window.tmuaDownloadProgress?.({...result,state:result.accepted > 0 ? 'complete' : result.errors.length ? 'error' : 'idle',message});
+        } finally { adapter.importing = false; }
+      };
+      if (bundledAndroid) adapter.downloadPapers = async () => {
+        if (adapter.importing) return;
+        adapter.importing = true;
+        const publish = (state, progress, message) => window.tmuaDownloadProgress?.({...progress,state,message});
+        publish('importing',adapter.status,'Downloading official PDFs from the publisher…');
+        try {
+          const result = await repository.downloadMissing(async (source) => {
+            const response = await fetch('/official-pdfs/'+encodeURIComponent(source.path.slice('papers/'.length)));
+            if (!response.ok) throw new Error('Download unavailable. Check your connection and retry.');
+            return response.arrayBuffer();
+          }, (progress) => publish('importing',progress,`Downloading official PDFs. ${progress.completed} of ${progress.total} stored.`));
+          adapter.status = result;
+          const message = result.errors.length
+            ? `${result.completed} of ${result.total} PDFs stored. ${result.errors[0]}`
+            : `All ${result.total} PDFs are ready for offline study.`;
+          publish('downloaded',result,message);
         } finally { adapter.importing = false; }
       };
       adapter.openPdf = async (url, popup) => {

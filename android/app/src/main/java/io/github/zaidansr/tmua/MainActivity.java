@@ -33,6 +33,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        OfficialPaperDownloads downloads = new OfficialPaperDownloads(getAssets());
         WebViewAssetLoader.AssetsPathHandler files = new WebViewAssetLoader.AssetsPathHandler(this);
         WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
             .addPathHandler(ASSET_PATH, path -> {
@@ -48,10 +49,18 @@ public final class MainActivity extends Activity {
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
         webView.getSettings().setAllowContentAccess(false);
+        webView.getSettings().setBlockNetworkLoads(true);
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assets.shouldInterceptRequest(request.getUrl());
+                Uri url = request.getUrl();
+                String path = url.getPath();
+                if ("GET".equals(request.getMethod()) && !request.isForMainFrame()
+                        && "https".equals(url.getScheme()) && HOST.equals(url.getHost())
+                        && url.getPort() == -1 && path != null && path.startsWith(OfficialPaperDownloads.PATH)) {
+                    return downloads.download(path.substring(OfficialPaperDownloads.PATH.length()));
+                }
+                return assets.shouldInterceptRequest(url);
             }
 
             @Override

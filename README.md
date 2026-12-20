@@ -9,7 +9,7 @@ Open [TMUA Study Tool](https://zaidansr.github.io/tmua-study-tool/). The website
 
 ## Install on your phone
 
-**Android APK:** [Download TMUA Study Tool for Android](https://github.com/zaidansr/tmua-study-tool/releases/download/android-v1.0.0/TMUA-Study-Tool.apk) on a device running Android 8.0 or later. Open the downloaded APK and follow Android’s prompts to allow installation from your browser or file manager. The app includes the study tool and PDF renderer. Download official papers in your browser and import them in the app for offline practice. The APK and browser version keep separate copies of papers and progress.
+**Android APK:** [Download TMUA Study Tool for Android](https://github.com/zaidansr/tmua-study-tool/releases/download/android-v1.1.0/TMUA-Study-Tool.apk) on a device running Android 8.0 or later. Open the downloaded APK and follow Android’s installation prompts. In the app, tap **Download all papers** while online to save all 45 official PDFs for offline practice. The download uses about 20 MB. **Retry missing downloads** continues from the files already saved. The APK and browser version keep separate copies of papers and progress.
 
 ### Install the web app
 

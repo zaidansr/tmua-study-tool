@@ -542,6 +542,17 @@
         status.textContent = browser.error || `${browser.status.completed} of ${browser.status.total} official PDFs stored.`;
         $('browser-download-list').innerHTML = browser.repository.sources.map((source) => `<a href="${escape(source.url)}" target="_blank" rel="noopener noreferrer">${escape(source.label)} ↗</a>`).join('');
         const showManager = () => manager.showModal();
+        const downloadButton = $('download-all-papers'), retryDownload = $('retry-paper-download');
+        if (browser.downloadPapers) {
+          downloadButton.hidden = browser.status.completed === browser.status.total;
+          const startDownload = async () => {
+            if (!manager.open) showManager();
+            try { await browser.downloadPapers(); }
+            catch (error) { window.tmuaDownloadProgress({...browser.status,state:'error',message:error.message}); }
+          };
+          downloadButton.addEventListener('click',() => { if (!testController?.isActive()) startDownload(); });
+          retryDownload.addEventListener('click',startDownload);
+        }
         $('manage-papers').addEventListener('click',() => { if (!testController?.isActive()) showManager(); });
         $('close-paper-manager').addEventListener('click',() => manager.close());
         importButton.addEventListener('click',() => input.click());
@@ -553,10 +564,16 @@
         window.tmuaDownloadProgress = (update) => {
           status.textContent = update.message || '';
           importButton.disabled = update.state === 'importing';
+          if (browser.downloadPapers) {
+            downloadButton.disabled = importButton.disabled;
+            downloadButton.hidden = update.completed === update.total;
+            retryDownload.hidden = update.state !== 'downloaded' || !update.errors.length;
+          }
           document.querySelectorAll('.pdf-import-status').forEach((note) => { note.textContent = update.message || ''; });
           document.querySelectorAll('.import-region-pdf').forEach((button) => { button.disabled = update.state === 'importing'; });
           $('browser-paper-summary').textContent = `${update.completed || 0} of ${update.total || 45} PDFs stored on this device.`;
           if (update.state === 'complete') location.reload();
+          if (update.state === 'downloaded') renderQuestion();
         };
         input.addEventListener('change',async () => {
           try { if (input.files?.length) await browser.importFiles([...input.files]); }

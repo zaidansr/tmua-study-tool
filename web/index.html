@@ -64,7 +64,7 @@
   </main>
   <div id="error" class="loading-state" hidden role="alert"><h1>The question bank couldn’t load.</h1><p id="error-detail"></p><button class="button primary" type="button" onclick="location.reload()">Try again</button></div>
   <div id="app" hidden>
-    <div id="browser-paper-bar" class="browser-paper-bar" hidden><span id="browser-paper-summary">Viewing original publisher PDFs.</span><button id="manage-papers" class="text-button" type="button">Import PDFs for individual questions</button><a id="download-android" class="text-button" href="https://github.com/zaidansr/tmua-study-tool/releases/download/android-v1.0.0/TMUA-Study-Tool.apk" hidden>Download Android app</a></div>
+    <div id="browser-paper-bar" class="browser-paper-bar" hidden><span id="browser-paper-summary">Viewing original publisher PDFs.</span><button id="download-all-papers" class="text-button" type="button" hidden>Download all papers</button><button id="manage-papers" class="text-button" type="button">Import PDFs for individual questions</button><a id="download-android" class="text-button" href="https://github.com/zaidansr/tmua-study-tool/releases/download/android-v1.1.0/TMUA-Study-Tool.apk" hidden>Download Android app</a></div>
     <div class="app-layout" id="practice-view">
       <aside id="question-sidebar" class="sidebar" aria-label="Question filters and question list">
         <div class="sidebar-heading"><span class="sidebar-label">Filters</span><button id="clear-filters" class="text-button" type="button">Clear filters</button></div>
@@ -113,6 +113,7 @@
     <p>Read the official PDFs immediately online, or import your own original copies to see each question individually and use them without downloading again.</p>
     <p>Select any question papers or worked solutions saved from the <a href="https://esat-tmua.ac.uk/tmua-preparation-materials/" target="_blank" rel="noopener noreferrer">official archive ↗</a>. Imported files stay in this browser on this device.</p>
     <button id="import-papers" class="button primary" type="button">Import official PDFs</button>
+    <button id="retry-paper-download" class="button" type="button" hidden>Retry missing downloads</button>
     <p id="browser-import-status" role="status"></p>
     <details><summary>Get the official PDFs</summary><p>Open a PDF below, save it, then import it here. You can start with one question paper and its worked solutions.</p><div id="browser-download-list" class="browser-download-list"></div></details>
     <p class="local-pdf-note">Questions and solutions belong to their publishers. This independent study tool links to the official files. Clearing this site’s browser data removes local papers and saved progress.</p>

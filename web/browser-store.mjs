@@ -87,6 +87,28 @@ export class PaperRepository {
     }
     return {completed:this.available.size,total:this.sources.length,ready:this.ready,accepted,rejected,errors};
   }
+  async downloadMissing(load, progress = () => {}) {
+    const pending = this.sources.filter((source) => !this.available.has(source.path));
+    const errors = [];
+    let accepted = 0;
+    const report = () => ({completed:this.available.size,total:this.sources.length,ready:this.ready,accepted,errors});
+    const download = async () => {
+      let source;
+      while ((source = pending.shift())) {
+        try {
+          const bytes = await verifyPdf(source,await load(source),this.subtle);
+          await this.store.put({path:source.path,bytes:bytes.slice().buffer});
+          this.available.add(source.path);
+          accepted++;
+        } catch (error) {
+          errors.push(`${source.label || source.path}: ${error.message}`);
+        }
+        progress(report());
+      }
+    };
+    await Promise.all([download(),download(),download()]);
+    return report();
+  }
   async readPdf(url) {
     const source = this.sourceFor(url), record = await this.store.get(source.path);
     if (!record) { this.available.delete(source.path); throw new Error(`Import ${source.path.slice(7)} to view this PDF.`); }

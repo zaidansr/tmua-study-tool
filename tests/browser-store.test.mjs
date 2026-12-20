@@ -73,3 +73,26 @@ test('duplicate originals are idempotent and storage failures report rejected im
   store.put = async () => { throw new Error('Storage full'); };
   const failed = await repository.importFiles([file(question)]); assert.equal(failed.rejected,1); assert.match(failed.errors[0],/Storage full/);
 });
+
+test('bulk download preserves verified files and retries only missing or invalid files',async () => {
+  const {question,solution,sources,store,repository} = await fixture();
+  const requests = [], progress = [];
+  const first = await repository.downloadMissing(async (source) => {
+    requests.push(source.kind);
+    return question;
+  }, (update) => progress.push(update.completed));
+  assert.deepEqual(requests,['question','solution']);
+  assert.equal(first.completed,1);
+  assert.equal(first.errors.length,1);
+  assert.equal(progress.length,2);
+  assert.equal(store.records.has(sources[1].path),false);
+
+  const restarted = new PaperRepository(sources,store,subtle);
+  await restarted.inspect();
+  const retried = await restarted.downloadMissing(async (source) => {
+    assert.equal(source.kind,'solution');
+    return solution;
+  });
+  assert.deepEqual([retried.completed,retried.accepted,retried.errors.length],[2,1,0]);
+  assert.deepEqual(await restarted.readPdf(url(sources[1])),solution);
+});

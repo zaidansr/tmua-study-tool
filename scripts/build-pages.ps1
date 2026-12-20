@@ -34,6 +34,23 @@ if (Test-Path -LiteralPath $output) {
 }
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 Get-ChildItem -LiteralPath $webRoot -Force | Copy-Item -Destination $output -Recurse -Force
+
+# Version the cached app as a unit so HTML, scripts, and the PDF renderer update together.
+$appFiles = @(Get-ChildItem -LiteralPath $output -Recurse -File | Sort-Object FullName)
+$appPaths = @($appFiles | ForEach-Object { [IO.Path]::GetRelativePath($output, $_.FullName).Replace('\', '/') })
+$workerTemplate = Join-Path $PSScriptRoot 'pages-service-worker.js'
+$hashes = @($appFiles | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash })
+$hashes += (Get-FileHash -LiteralPath $workerTemplate).Hash
+$versionBytes = [Text.Encoding]::UTF8.GetBytes(($hashes -join ',') + ($appPaths -join ','))
+$version = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($versionBytes))
+$filesJson = ConvertTo-Json -InputObject $appPaths -Compress
+$worker = Get-Content -LiteralPath $workerTemplate -Raw
+Set-Content -LiteralPath (Join-Path $output 'service-worker.js') -Encoding utf8 -Value @"
+const APP_VERSION = "$version";
+const APP_FILES = $filesJson;
+$worker
+"@
+
 Copy-Item -LiteralPath (Join-Path $projectRoot 'licenses') -Destination $output -Recurse -Force
 foreach ($name in @('LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'VERIFICATION.md')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $output -Force

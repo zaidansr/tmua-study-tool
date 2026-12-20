@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "TMUA Study Tool",
+  "short_name": "TMUA",
+  "description": "Practise TMUA past-paper questions and review worked solutions.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "assets/icons/tmua-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/tmua-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

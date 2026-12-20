@@ -7,11 +7,20 @@ A free study tool for practising TMUA questions, with official worked solutions,
 
 Open [TMUA Study Tool](https://zaidansr.github.io/tmua-study-tool/). The website has a black-and-white interface with phone and tablet layouts. On browsers with a supported embedded PDF viewer, it displays the original publisher-hosted PDF at the relevant page, with answer checking, filters and progress.
 
-On **iPad and iPhone**, open the official PDF, save it to Files, then tap **Import saved PDF** and select it. Import the worked-solutions PDF too when you want its individual solution crops. This avoids iOS's embedded PDF viewer, which can display the wrong page or fail to scroll. Imported originals render directly in the app. Tap a question to enlarge it, then choose **Actual size** or **Fit to screen**. Use an up-to-date Safari version; the PDF renderer bundles Mozilla's browser compatibility build.
+## Install on your phone
+
+Open [TMUA Study Tool](https://zaidansr.github.io/tmua-study-tool/) on your phone while connected to the internet.
+
+- **iPhone or iPad (Safari)** — Open **Share**, tap **Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**.
+- **Android (Chrome)** — Open the three-dot menu, choose **Add to Home screen** or **Install app**, then confirm the installation.
+
+Launch **TMUA** from your home screen. Open it online once so the app files can be saved for offline use. For offline questions and worked solutions, import the corresponding official PDFs on your phone.
+
+On **iPad and iPhone**, open the official PDF, save it to Files, then tap **Import saved PDF** in TMUA and select it. Import the worked-solutions PDF too when you want its individual solution crops. Imported originals render directly in the app. Tap a question to enlarge it, then choose **Actual size** or **Fit to screen**.
 
 For individual question crops and local paper viewing, optionally import one or more original PDFs downloaded from the official archive. Imports are checked against the expected SHA-256 hashes and saved in your browser's local database. The website hosts the app and question index; exam files are served by the publisher or kept in your own browser.
 
-Browser papers and progress stay in that browser's local storage. They are separate from the Windows app's data. Clearing site data removes the browser's saved papers and progress. Viewing the publisher's embedded PDFs requires an internet connection. Once the page is open, viewing imported papers does not contact the publisher; the Windows app provides the complete offline setup.
+Papers and progress stay on the device in the browser or installed app. On iPhone and iPad, import papers and save progress from the home-screen app you plan to use. Clearing site data removes locally stored papers and progress. Viewing publisher-hosted PDFs requires an internet connection.
 
 ## Attempt history and test mode
 

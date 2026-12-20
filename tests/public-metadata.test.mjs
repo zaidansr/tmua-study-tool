@@ -75,7 +75,25 @@ test('all 749 source regions fit unchanged PDF page bounds and convert to clippe
 
 test('distributed web tree contains no official PDF files or pre-rendered question/solution images',() => {
   const paths = fs.readdirSync(web,{recursive:true,withFileTypes:true}).filter((item) => item.isFile()).map((item) => path.join(item.parentPath || item.path,item.name));
+  const appIcons = new Set([180,192,512].map((size) => path.join(web,'assets','icons',`tmua-${size}.png`)));
   assert.equal(paths.some((file) => /\.pdf$/i.test(file)),false);
   assert.equal(paths.some((file) => /assets[\\/](questions|solutions)[\\/]/i.test(file)),false);
-  assert.equal(paths.some((file) => /\.(webp|png|jpe?g)$/i.test(file)),false);
+  assert.equal(paths.some((file) => /\.(webp|png|jpe?g)$/i.test(file) && !appIcons.has(file)),false);
+});
+
+test('the phone app launches within project Pages and declares valid installation icons',() => {
+  const projectUrl = new URL('https://zaidansr.github.io/tmua-study-tool/');
+  const manifestUrl = new URL('app.webmanifest',projectUrl);
+  const manifest = JSON.parse(fs.readFileSync(path.join(web,'app.webmanifest'),'utf8'));
+  assert.equal(manifest.display,'standalone');
+  for (const target of [manifest.id,manifest.scope,manifest.start_url]) {
+    assert.equal(new URL(target,manifestUrl).href,projectUrl.href);
+  }
+  assert.deepEqual(manifest.icons.map((icon) => icon.sizes),['192x192','512x512']);
+  for (const {src,sizes} of [...manifest.icons,{src:'assets/icons/tmua-180.png',sizes:'180x180'}]) {
+    assert.ok(new URL(src,manifestUrl).href.startsWith(projectUrl.href));
+    const png = fs.readFileSync(path.join(web,src));
+    assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,sizes);
+  }
 });

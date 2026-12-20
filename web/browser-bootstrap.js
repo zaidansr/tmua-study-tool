@@ -3,6 +3,11 @@
 // The desktop host injects its readiness flag before scripts run. Other browsers
 // keep their own original PDF copies in IndexedDB under this site's origin.
 if (!(typeof window.TMUA_CONTENT_READY === 'boolean' && location.origin === 'https://tmua.local')) {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./service-worker.js').catch((error) => {
+      console.warn('Offline app setup failed:', error);
+    });
+  }
   window.TMUA_CONTENT_READY = false;
   window.TMUA_BOOT = (async () => {
     // Safari's embedded native PDF viewer does not reliably honour page fragments

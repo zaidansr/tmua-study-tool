@@ -5,10 +5,11 @@ if (!(Test-Path -LiteralPath (Join-Path $root 'index.html') -PathType Leaf)) { t
 
 # The hosted build contains viewing software and metadata; exam files stay local.
 $files = @(Get-ChildItem -LiteralPath $root -Recurse -File)
+$appIcons = @('assets/icons/tmua-180.png', 'assets/icons/tmua-192.png', 'assets/icons/tmua-512.png')
 foreach ($file in $files) {
     $relative = [IO.Path]::GetRelativePath($root, $file.FullName).Replace('\', '/')
     if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Symbolic links are not permitted in the public build: $relative" }
-    if ($file.Extension.ToLowerInvariant() -in @('.pdf', '.webp', '.jpg', '.jpeg', '.gif', '.png', '.bmp', '.tif', '.tiff', '.zip', '.exe', '.dll') -or
+    if (($file.Extension.ToLowerInvariant() -in @('.pdf', '.webp', '.jpg', '.jpeg', '.gif', '.png', '.bmp', '.tif', '.tiff', '.zip', '.exe', '.dll') -and $relative -cnotin $appIcons) -or
         $relative -match '(^|/)(papers|questions|solutions|WebView2|profiles|node_modules)(/|$)') {
         throw "Exam content, user data or unrelated binaries cannot be published: $relative"
     }

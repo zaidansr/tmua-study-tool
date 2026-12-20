@@ -3,7 +3,10 @@
 // The desktop host injects its readiness flag before scripts run. Other browsers
 // keep their own original PDF copies in IndexedDB under this site's origin.
 if (!(typeof window.TMUA_CONTENT_READY === 'boolean' && location.origin === 'https://tmua.local')) {
-  if ('serviceWorker' in navigator) {
+  const bundledAndroid = location.origin === 'https://appassets.androidplatform.net';
+  const androidDownload = document.getElementById('download-android');
+  if (!bundledAndroid && androidDownload) androidDownload.hidden = false;
+  if (!bundledAndroid && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('./service-worker.js').catch((error) => {
       console.warn('Offline app setup failed:', error);
     });
@@ -13,7 +16,7 @@ if (!(typeof window.TMUA_CONTENT_READY === 'boolean' && location.origin === 'htt
     // Safari's embedded native PDF viewer does not reliably honour page fragments
     // or scroll multi-page files on iOS/iPadOS (including desktop-site mode).
     const appleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const adapter = window.TMUA_BROWSER = {status:{completed:0,total:45},error:'',hasPdf:() => false,requiresPdfImport:appleTouch || navigator.pdfViewerEnabled === false};
+    const adapter = window.TMUA_BROWSER = {status:{completed:0,total:45},error:'',hasPdf:() => false,requiresPdfImport:bundledAndroid || appleTouch || navigator.pdfViewerEnabled === false};
     try {
       const {PaperRepository} = await import('./browser-store.mjs');
       const response = await fetch('data/sources.json');
@@ -29,7 +32,7 @@ if (!(typeof window.TMUA_CONTENT_READY === 'boolean' && location.origin === 'htt
       adapter.resolvePdf = (url) => repository.readPdf(url);
       adapter.linkFor = (url) => {
         const source = repository.sourceFor(url), fragment = String(url).includes('#') ? '#'+String(url).split('#')[1] : '';
-        return (objectUrls.get(source.path) || source.url)+fragment;
+        return ((!bundledAndroid && objectUrls.get(source.path)) || source.url)+fragment;
       };
       adapter.rewriteLinks = (root) => {
         root.querySelectorAll('a[href]').forEach((anchor) => {
@@ -62,7 +65,7 @@ if (!(typeof window.TMUA_CONTENT_READY === 'boolean' && location.origin === 'htt
       document.addEventListener('click',(event) => {
         const anchor = event.target.closest('a[href]');
         const localPdf = anchor?.dataset.localPdf || (anchor?.href.startsWith('https://papers.tmua.local/') ? anchor.href : '');
-        if (!anchor || !localPdf || !repository.hasPdf(localPdf)) return;
+        if (bundledAndroid || !anchor || !localPdf || !repository.hasPdf(localPdf)) return;
         if (anchor.matches('.pdf-region') && !anchor.querySelector('img')?.hidden && anchor.querySelector('img')?.src) return;
         event.preventDefault();
         const popup = window.open('about:blank','_blank');

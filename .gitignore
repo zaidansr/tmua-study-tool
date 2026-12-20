@@ -14,6 +14,13 @@ __pycache__/
 *.pyc
 node_modules/
 web/vendor/pdfjs/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.jks
+*.keystore
+*.apk
 
 # Personal data, imported content and local configuration
 papers/

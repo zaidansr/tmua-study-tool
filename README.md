@@ -9,6 +9,10 @@ Open [TMUA Study Tool](https://zaidansr.github.io/tmua-study-tool/). The website
 
 ## Install on your phone
 
+**Android APK:** [Download TMUA Study Tool for Android](https://github.com/zaidansr/tmua-study-tool/releases/download/android-v1.0.0/TMUA-Study-Tool.apk) on a device running Android 8.0 or later. Open the downloaded APK and follow Android’s prompts to allow installation from your browser or file manager. The app includes the study tool and PDF renderer. Download official papers in your browser and import them in the app for offline practice. The APK and browser version keep separate copies of papers and progress.
+
+### Install the web app
+
 Open [TMUA Study Tool](https://zaidansr.github.io/tmua-study-tool/) on your phone while connected to the internet.
 
 - **iPhone or iPad (Safari)** — Open **Share**, tap **Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**.
@@ -76,6 +80,8 @@ Install the .NET 10 SDK and run from the repository root:
 The build packages `web/` and publishes a self-contained Windows x64 executable. An internet connection is needed to restore the pinned WebView2 SDK package and fetch the pinned PDF.js package, whose checksum the build verifies. PDF.js is bundled into the executable with its licences; the local fonts and their licences are included in the source. Building the app does not download exam papers.
 
 To build only the static website, run `./scripts/build-pages.ps1` with PowerShell 7. It fetches the same pinned PDF.js dependency, checks that exam content and extracted text fields are absent, and writes the Pages artifact to `.build/pages/`. It does not run .NET or download exam papers. The Pages workflow deploys this directory on pushes to `main`.
+
+To build the Android app from source, first run `./scripts/build-pages.ps1`. With JDK 17 and Android SDK 35 installed, run `./gradlew assembleDebug` from `android/` (use `gradlew.bat assembleDebug` on Windows). The APK is written to `android/app/build/outputs/apk/debug/`.
 
 ## Report a problem
 

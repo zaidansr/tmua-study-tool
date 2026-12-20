@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+android {
+    namespace 'io.github.zaidansr.tmua'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.zaidansr.tmua'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+}
+
+def studyAssets = tasks.register('studyAssets', Sync) {
+    def site = rootProject.file('../.build/pages')
+    from(site) {
+        exclude 'service-worker.js', 'README.md', 'VERIFICATION.md', '.nojekyll'
+    }
+    into layout.buildDirectory.dir('generated/study-assets')
+    doFirst {
+        if (!new File(site, 'vendor/pdfjs/pdf.mjs').isFile()) {
+            throw new GradleException('Run scripts/build-pages.ps1 before building the Android app.')
+        }
+    }
+}
+
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/study-assets'))
+tasks.named('preBuild').configure { dependsOn(studyAssets) }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
